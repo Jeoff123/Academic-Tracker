@@ -85,13 +85,13 @@ const SYLLABUS = {
   "State-PCMC": {
     subjects: {},
     exams: [
-      { name: "Christmas exam",
+      { name: "Second term exam",
         extra: { "Part II Languages": { date: "2026-12-10", note: "Theory exam, no fixed chapters" } },
         papers: {
-          "Physics":     { date: "2026-12-09", chapters: "all" },
-          "Mathematics": { date: "2026-12-11", chapters: "all" },
-          "Chemistry":   { date: "2026-12-14", chapters: "all" },
-          "Computer Science": { date: "2026-12-16", chapters: "all" },
+          "Physics":     { date: "2026-12-09", chapters: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },
+          "Mathematics": { date: "2026-12-11", chapters: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] },
+          "Chemistry":   { date: "2026-12-14", chapters: [5, 6, 7, 8] },
+          "Computer Science": { date: "2026-12-16", chapters: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },
           "English":     { date: "2026-12-17", chapters: "all" }
         } }
     ]
@@ -99,12 +99,12 @@ const SYLLABUS = {
   "State-PCMB": {
     subjects: {},
     exams: [
-      { name: "Christmas exam",
+      { name: "Second term exam",
         extra: { "Part II Languages": { date: "2026-12-10", note: "Theory exam, no fixed chapters" } },
         papers: {
-          "Physics":     { date: "2026-12-09", chapters: "all" },
-          "Mathematics": { date: "2026-12-11", chapters: "all" },
-          "Chemistry":   { date: "2026-12-14", chapters: "all" },
+          "Physics":     { date: "2026-12-09", chapters: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },
+          "Mathematics": { date: "2026-12-11", chapters: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] },
+          "Chemistry":   { date: "2026-12-14", chapters: [5, 6, 7, 8] },
           "Biology": { date: "2026-12-15", chapters: "all" },
           "English":     { date: "2026-12-17", chapters: "all" }
         } }
