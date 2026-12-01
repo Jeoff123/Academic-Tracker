@@ -69,3 +69,11 @@ body.has-timer{padding-bottom:170px}
 body.has-timer{padding-bottom:96px}
 body.has-timer.timer-open{padding-bottom:240px}
 @media (prefers-reduced-motion:reduce){#tbar .tchev svg{transition:none}}
+.tmodes{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--track);border-radius:14px;padding:4px;margin:0 0 14px}
+.tmode{border:0;background:none;color:var(--muted);border-radius:10px;padding:9px 0;font:600 14px var(--font-b);cursor:pointer}
+.tmode.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+#tfor[hidden],#tuntil[hidden]{display:none}
+.tcustom input[type=time]{padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+.tleft{margin:0 0 8px;color:var(--muted);font-size:14px;min-height:1.3em}
+.tleft.terr{color:var(--pyq);font-weight:600}
+#tbar:not(.open) .tinfo small[data-tm="endat"]{display:none}
