@@ -69,13 +69,19 @@ function add(m) {
 /* ----- display ----- */
 var PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.5" width="4.2" height="15" rx="1.4" fill="currentColor"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.4" fill="currentColor"/></svg>';
 var PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.8v14.4a1 1 0 0 0 1.5.9l11.2-7.2a1 1 0 0 0 0-1.7L9.5 3.9A1 1 0 0 0 8 4.8z" fill="currentColor"/></svg>';
+var CHEVD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function btns(inSaver) {
+  if (!inSaver) return '<button class="tb" data-ta="addtime">Add time</button><button class="tb" data-ta="doubt">Note a doubt</button><button class="tb" data-ta="saver">Screen saver</button><button class="tb p" data-ta="early" data-tm="earlylabel">Finished early</button><button class="tb" data-ta="cancel">Cancel timer</button>';
   return '<button class="tb" data-ta="pause" data-tm="pausebtn" aria-label="Pause" title="Pause">' + PAUSE + "</button>" +
     '<button class="tb" data-ta="addtime">Add time</button>' +
     '<button class="tb" data-ta="doubt">Note a doubt</button>' +
     '<button class="tb p" data-ta="early" data-tm="earlylabel">Finished early</button>' +
-    (inSaver ? '<button class="tb" data-ta="exit">Exit screen saver</button>'
-             : '<button class="tb" data-ta="saver">Screen saver</button><button class="tb" data-ta="cancel">Cancel timer</button>');
+    '<button class="tb" data-ta="exit">Exit screen saver</button>';
+}
+function toggleBar() {
+  if (!bar) return;
+  var o = bar.classList.toggle("open"); document.body.classList.toggle("timer-open", o);
+  var c = bar.querySelector(".tchev"); if (c) { c.setAttribute("aria-expanded", o); c.setAttribute("aria-label", o ? "Hide controls" : "Show controls"); }
 }
 function addSheet() {
   if (document.querySelector(".tadd")) return;
@@ -95,7 +101,7 @@ function fill(root) {
 }
 function buildBar() {
   if (bar) return;
-  bar = el("div", "", '<div class="tt" data-tm="time">00:00</div><div class="tinfo"><b data-tm="ch"></b><small data-tm="ex"></small><small data-tm="status"></small></div><div class="tbs">' + btns(false) + "</div>");
+  bar = el("div", "", '<div class="thead"><div class="tt" data-tm="time">00:00</div><div class="tinfo"><b data-tm="ch"></b><small data-tm="ex"></small><small data-tm="status"></small></div><button class="tb ic" data-ta="pause" data-tm="pausebtn" aria-label="Pause" title="Pause">' + PAUSE + '</button><button class="tb ic tchev" data-ta="tmore" aria-label="Show controls" aria-expanded="false">' + CHEVD + '</button></div><div class="tbs">' + btns(false) + "</div>");
   bar.id = "tbar"; document.body.appendChild(bar); document.body.classList.add("has-timer"); fill(bar);
 }
 function nudge() {
@@ -139,7 +145,7 @@ function goHome() { if (location.hash) location.hash = ""; else if (typeof route
 function clear() {
   closeSaver(); T = null; save(); stopLoop();
   if (bar) { bar.remove(); bar = null; }
-  document.body.classList.remove("has-timer"); document.title = "Academic Tracker";
+  document.body.classList.remove("has-timer", "timer-open"); document.title = "Academic Tracker";
 }
 function logIt(t, secs) { if (window.StudyLog && secs >= 30) window.StudyLog.add(t.s, secs); }
 function finish() {
@@ -151,7 +157,8 @@ function finish() {
 }
 function act(a) {
   if (!T) return;
-  if (a === "addtime") addSheet();
+  if (a === "tmore") toggleBar();
+  else if (a === "addtime") addSheet();
   else if (a === "pause") pause();
   else if (a === "doubt") { if (window.Doubts) window.Doubts.ask(T.s, T.c); }
   else if (a === "early") finish();
@@ -202,7 +209,8 @@ document.addEventListener("click", function (e) {
   var b = e.target.closest && e.target.closest("[data-timer]");
   if (b) { var p = b.dataset.timer.split("|"); ask(p[0], p[1], p[2] || "learnt"); return; }
   var a = e.target.closest && e.target.closest("[data-ta]");
-  if (a) act(a.dataset.ta);
+  if (a) { act(a.dataset.ta); return; }
+  if (e.target.closest && e.target.closest("#tbar .thead")) toggleBar();
 });
 document.addEventListener("keydown", function (e) { if (e.key === "Escape" && sv) closeSaver(); });
 document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { if (sv) wake(); if (T) update(); } });
@@ -224,4 +232,4 @@ T = load();
 if (T && T.budget) { buildBar(); startLoop(); } else { T = null; save(); }
 window.__timer = 1;
 })();
-                              
+  
