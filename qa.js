@@ -17,7 +17,7 @@ function feed(body) {
 }
 function load() {
   var el = document.getElementById("qlist"); if (!el) return;
-  C.rest("/rest/v1/questions?select=id,subject,chapter,title,created_at,best_answer_id,user_id,profiles(name),answers(count)&order=created_at.desc&limit=60" + (F.subject ? "&subject=eq." + encodeURIComponent(F.subject) : ""), "GET").then(function (rows) {
+  C.rest("/rest/v1/questions?select=id,subject,chapter,title,created_at,best_answer_id,user_id,profiles!user_id(name),answers(count)&order=created_at.desc&limit=60" + (F.subject ? "&subject=eq." + encodeURIComponent(F.subject) : ""), "GET").then(function (rows) {
     rows = (rows || []).filter(function (r) { return !F.unans || !(r.answers && r.answers[0] && r.answers[0].count); });
     el.innerHTML = rows.map(function (r) {
       var n = r.answers && r.answers[0] ? r.answers[0].count : 0;
@@ -55,8 +55,8 @@ function thread(body, id) {
   body.innerHTML = '<button type="button" class="back" data-backto="community-doubts">' + CHEV + 'All doubts</button><div id="qth"><p class="lsep">Loading...</p></div>';
   var u = C.me();
   Promise.all([
-    C.rest("/rest/v1/questions?select=id,subject,chapter,title,body,best_answer_id,user_id,created_at,profiles(name)&id=eq." + encodeURIComponent(id), "GET"),
-    C.rest("/rest/v1/answers?select=id,body,created_at,user_id,profiles(name),answer_votes(count)&question_id=eq." + encodeURIComponent(id) + "&order=created_at.asc", "GET"),
+    C.rest("/rest/v1/questions?select=id,subject,chapter,title,body,best_answer_id,user_id,created_at,profiles!user_id(name)&id=eq." + encodeURIComponent(id), "GET"),
+    C.rest("/rest/v1/answers?select=id,body,created_at,user_id,profiles!user_id(name),answer_votes(count)&question_id=eq." + encodeURIComponent(id) + "&order=created_at.asc", "GET"),
     C.rest("/rest/v1/answer_votes?select=answer_id&user_id=eq." + u.id, "GET")
   ]).then(function (r) {
     var q = (r[0] || [])[0], el = document.getElementById("qth"); if (!el) return;
