@@ -53,3 +53,19 @@ body.has-timer{padding-bottom:170px}
 .tpcfg[hidden]{display:none}
 .tpcfg label{display:flex;align-items:center;gap:8px;color:var(--muted)}
 .tpcfg input{width:76px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+/* compact bar: one line (time, chapter, pause), tap to show the controls */
+#tbar{display:block;padding:8px 10px 8px 14px;border-radius:20px}
+#tbar .thead{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:44px}
+#tbar .tt{font:700 24px/1 var(--font-d);font-variant-numeric:tabular-nums;min-width:68px}
+#tbar .tinfo{flex:1;min-width:0}
+#tbar:not(.open) .tinfo small[data-tm="ex"]{display:none}
+#tbar:not(.open):not(.up):not(.pz):not(.brk) .tinfo small[data-tm="status"]{display:none}
+#tbar .thead .tb{grid-column:auto;flex:none;width:40px;min-height:40px;padding:0;border-radius:12px}
+#tbar .tchev svg{transition:transform .2s}
+#tbar.open .tchev svg{transform:rotate(180deg)}
+#tbar .tbs{display:none;grid-template-columns:repeat(6,1fr);gap:8px;margin:8px 4px 4px 0}
+#tbar.open .tbs{display:grid}
+#tbar .tbs .tb:nth-child(n+4){grid-column:span 3}
+body.has-timer{padding-bottom:96px}
+body.has-timer.timer-open{padding-bottom:240px}
+@media (prefers-reduced-motion:reduce){#tbar .tchev svg{transition:none}}
