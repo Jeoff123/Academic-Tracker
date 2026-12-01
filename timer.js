@@ -101,7 +101,7 @@ function fill(root) {
 }
 function buildBar() {
   if (bar) return;
-  bar = el("div", "", '<div class="thead"><div class="tt" data-tm="time">00:00</div><div class="tinfo"><b data-tm="ch"></b><small data-tm="ex"></small><small data-tm="status"></small></div><button class="tb ic" data-ta="pause" data-tm="pausebtn" aria-label="Pause" title="Pause">' + PAUSE + '</button><button class="tb ic tchev" data-ta="tmore" aria-label="Show controls" aria-expanded="false">' + CHEVD + '</button></div><div class="tbs">' + btns(false) + "</div>");
+  bar = el("div", "", '<div class="thead"><div class="tt" data-tm="time">00:00</div><div class="tinfo"><b data-tm="ch"></b><small data-tm="ex"></small><small data-tm="status"></small><small data-tm="endat"></small></div><button class="tb ic" data-ta="pause" data-tm="pausebtn" aria-label="Pause" title="Pause">' + PAUSE + '</button><button class="tb ic tchev" data-ta="tmore" aria-label="Show controls" aria-expanded="false">' + CHEVD + '</button></div><div class="tbs">' + btns(false) + "</div>");
   bar.id = "tbar"; document.body.appendChild(bar); document.body.classList.add("has-timer"); fill(bar);
 }
 function nudge() {
@@ -116,6 +116,7 @@ function update() {
   var q = function (s, f) { document.querySelectorAll('[data-tm="' + s + '"]').forEach(f); };
   q("time", function (n) { n.textContent = clock(r); });
   q("status", function (n) { n.textContent = up ? "Time is up. Add more time or finish." : pz ? "Paused" : br ? "Break time, rest your eyes" : T.pomo ? "Study block" : "Keep going"; });
+  q("endat", function (n) { n.textContent = (!T.pomo && !up && !pz) ? "Ends about " + tfmt(new Date(Date.now() + r * 1000)) : ""; });
   q("earlylabel", function (n) { n.textContent = up ? "I am done" : "Finished early"; });
   q("pausebtn", function (n) { var w = pz ? "Resume" : "Pause"; if (n.getAttribute("aria-label") !== w) { n.innerHTML = pz ? PLAY : PAUSE; n.setAttribute("aria-label", w); n.title = w; } n.disabled = up; });
   q("fill", function (n) { n.style.width = (up ? 0 : Math.max(0, Math.min(100, r / T.plen * 100))) + "%"; });
@@ -177,37 +178,11 @@ function begin(s, c, k, ex, mins, saver, pomo, ps, bk) {
   try { localStorage.setItem("pomo", pomo ? "1" : "0"); localStorage.setItem("pomocfg", JSON.stringify({ s: ps / 60, b: bk / 60 })); } catch (e) {}
   save(); buildBar(); startLoop(); if (saver) openSaver();
 }
-function ask(s, c, k) {
-  if (T) { toast("A timer is already running."); return; }
-  var ex = ""; try { ex = (upcoming()[0] || {}).name || ""; } catch (e) {}
-  var hard = !!(window.HardFlags && window.HardFlags.is(s, c)), sel = hard ? 90 : 60, pm = false;
-  var pc = { s: 25, b: 5 };
-  try { pm = localStorage.getItem("pomo") === "1"; var sv0 = JSON.parse(localStorage.getItem("pomocfg")); if (sv0 && sv0.s > 0 && sv0.b > 0) pc = sv0; } catch (e) {}
-  var m = el("div", "tmodal",
-    '<div class="tcard" role="dialog" aria-modal="true" aria-label="Study timer"><h2>How much time do you need?</h2>' +
-    '<p class="tsub"><b>' + c + "</b><br>" + s + (ex ? ", " + ex : "") + "</p>" +
-    (hard ? '<p class="thard">Starred as hard, so more time (1 h 30 min) is suggested.</p>' : "") +
-    '<div class="topts">' + [30, 45, 60, 90, 120].map(function (n) { return '<button class="topt' + (n === sel ? " on" : "") + '" data-min="' + n + '">' + n + " min</button>"; }).join("") + "</div>" +
-    '<label class="tcustom">Or type minutes <input type="number" min="1" max="600" inputmode="numeric" id="tmin" placeholder="e.g. 40"></label>' +
-    '<label class="tpomo"><input type="checkbox" id="tpomo"' + (pm ? " checked" : "") + '><span>Pomodoro mode<small>Study in blocks with short breaks, repeated until your time is used.</small></span></label>' +
-    '<div class="tpcfg" id="tpcfg"' + (pm ? "" : " hidden") + '><label>Study block <input type="number" id="tps" min="1" max="180" inputmode="numeric" value="' + pc.s + '"> min</label><label>Break <input type="number" id="tbk" min="1" max="60" inputmode="numeric" value="' + pc.b + '"> min</label></div>' +
-    '<div class="tbtns"><button class="go2" data-tgo="0">Start timer</button><button class="ghost" data-tgo="1">Start in screen saver mode</button><button class="linkbtn" data-tcancel>Cancel</button></div></div>');
-  document.body.appendChild(m);
-  var inp = m.querySelector("#tmin");
-  m.querySelector("#tpomo").addEventListener("change", function (e) { m.querySelector("#tpcfg").hidden = !e.target.checked; });
-  inp.addEventListener("input", function () { m.querySelectorAll(".topt").forEach(function (x) { x.classList.remove("on"); }); });
-  m.addEventListener("click", function (e) {
-    var o = e.target.closest(".topt");
-    if (o) { sel = +o.dataset.min; inp.value = ""; m.querySelectorAll(".topt").forEach(function (x) { x.classList.toggle("on", x === o); }); return; }
-    if (e.target === m || e.target.closest("[data-tcancel]")) { m.remove(); return; }
-    var g = e.target.closest("[data-tgo]");
-    if (g) { var v = parseInt(inp.value, 10), mins = v > 0 ? Math.min(v, 600) : sel, pomo = m.querySelector("#tpomo").checked, ps = Math.min(180, Math.max(1, parseInt(m.querySelector("#tps").value, 10) || 25)), bk = Math.min(60, Math.max(1, parseInt(m.querySelector("#tbk").value, 10) || 5)); m.remove(); begin(s, c, k, ex, mins, g.dataset.tgo === "1", pomo, ps, bk); }
-  });
-}
+function tfmt(d) { return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
 
 document.addEventListener("click", function (e) {
   var b = e.target.closest && e.target.closest("[data-timer]");
-  if (b) { var p = b.dataset.timer.split("|"); ask(p[0], p[1], p[2] || "learnt"); return; }
+  if (b) { var p = b.dataset.timer.split("|"); if (window.TimerStart) window.TimerStart.ask(p[0], p[1], p[2] || "learnt"); return; }
   var a = e.target.closest && e.target.closest("[data-ta]");
   if (a) { act(a.dataset.ta); return; }
   if (e.target.closest && e.target.closest("#tbar .thead")) toggleBar();
@@ -230,6 +205,7 @@ enhance();
 
 T = load();
 if (T && T.budget) { buildBar(); startLoop(); } else { T = null; save(); }
+window.TimerCore = { begin: begin, toast: toast, el: el, running: function () { return !!T; } };
 window.__timer = 1;
 })();
-  
+    
