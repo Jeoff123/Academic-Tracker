@@ -20,7 +20,8 @@ var css = `
 #bnav button[aria-current="page"] .bn-ic{background:rgba(91,77,224,.14);background:color-mix(in srgb,var(--revised) 14%,transparent)}
 #bnav button:active .bn-ic{transform:scale(.94)}
 body.has-nav{padding-bottom:calc(var(--navh,0px) + 28px + env(safe-area-inset-bottom,0px))}
-body.has-nav.has-timer{padding-bottom:calc(var(--navh,0px) + 200px + env(safe-area-inset-bottom,0px))}
+body.has-nav.has-timer{padding-bottom:calc(var(--navh,0px) + 100px + env(safe-area-inset-bottom,0px))}
+body.has-nav.has-timer.timer-open{padding-bottom:calc(var(--navh,0px) + 250px + env(safe-area-inset-bottom,0px))}
 body.has-nav .ttlink,body.has-nav .logbtn,body.has-nav .dbcard{display:none}
 #bnav .bn-ic{position:relative}
 #bnav .bn-b{position:absolute;top:-4px;right:4px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--pyq);color:var(--on);font:700 10.5px/17px var(--font-b);text-align:center;font-style:normal}
