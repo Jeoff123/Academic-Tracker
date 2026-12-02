@@ -144,7 +144,8 @@ window.addEventListener("online", function () { syncNow(false); });
 document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") syncNow(false); });
 setInterval(function () { syncNow(false); }, 60000);
 if (S) setTimeout(function () { checkAdmin().then(function () { ping(); syncNow(false); }); }, 800);
-window.SB = { call: function (p, m, b) { return ensureToken().then(function () { return api(p, m, b, true); }); }, session: function () { return S; }, nice: nice, toast: toast, esc: esc };
+window.SB = { call: function (p, m, b) { return ensureToken().then(function () { return api(p, m, b, true); }); }, read: function (p) { return api(p, "GET", null, false); }, session: function () { return S; }, nice: nice, toast: toast, esc: esc };
 window.SBc = { S: function () { return S; }, M: function () { return M; }, state: function () { return state; }, api: api, sv: sv, signIn: signIn, signUp: signUp, signOut: signOut, syncNow: syncNow, checkAdmin: checkAdmin, toast: toast, esc: esc, nice: nice, MAIL: MAIL };
 window.__sync = 1;
 })();
+  
