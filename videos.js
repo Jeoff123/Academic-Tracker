@@ -16,10 +16,6 @@ function parse(url) {
   if (t) { if (/^\d+$/.test(t[1])) st = +t[1]; else { var p = t[1].match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/i); if (p) st = (+p[1] || 0) * 3600 + (+p[2] || 0) * 60 + (+p[3] || 0); } }
   return { id: m[1], start: Math.min(st, 86400) };
 }
-function embed(v) {
-  if (!/^[A-Za-z0-9_-]{11}$/.test(v.video_id)) return "";
-  return '<iframe src="https://www.youtube-nocookie.com/embed/' + v.video_id + "?rel=0&modestbranding=1&playsinline=1" + (v.start_seconds ? "&start=" + (+v.start_seconds) : "") + '" title="' + esc(v.title) + '" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
-}
 function forChapter(s, c) { return rows.filter(function (r) { return r.subject === s && r.chapter === c; }); }
 
 /* ---------- data ---------- */
@@ -53,26 +49,75 @@ function enhance() {
   });
 }
 
+/* ---------- locked player: YouTube controls, titles, logo and suggestions are all unreachable ---------- */
+var P = null, tick = null, seeking = false, rates = [1, 1.25, 1.5, 2, 0.75], rate = 0, apiP = null;
+var PLAYER = '<div id="vyt"></div><div class="vshield" data-vtap></div><div class="vcover" id="vcover" data-vtap></div>';
+var BIG = '<button type="button" class="vbig" data-vtap aria-label="Play"><svg viewBox="0 0 20 20" width="30" height="30" aria-hidden="true"><path d="M7 4.8v10.4a.8.8 0 0 0 1.2.7l8.3-5.2a.8.8 0 0 0 0-1.4L8.2 4.1A.8.8 0 0 0 7 4.8z" fill="currentColor"/></svg></button>';
+function loadAPI() {
+  if (window.YT && window.YT.Player) return Promise.resolve();
+  if (apiP) return apiP;
+  apiP = new Promise(function (res, rej) {
+    window.onYouTubeIframeAPIReady = res;
+    var s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; s.onerror = function () { apiP = null; rej(new Error("blocked")); }; document.head.appendChild(s);
+  });
+  return apiP;
+}
+function cover(html) { var c = document.getElementById("vcover"); if (c) { c.innerHTML = html || ""; c.hidden = !html; } }
+function fmt(s) { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60); }
+function stopPlayer() { clearInterval(tick); tick = null; if (P && P.destroy) { try { P.destroy(); } catch (e) {} } P = null; }
+function mount(v) {
+  stopPlayer(); document.getElementById("vplayer").innerHTML = PLAYER; cover('<span class="vmsg">Loading video...</span>');
+  document.getElementById("vctl").hidden = false;
+  loadAPI().then(function () {
+    if (!document.getElementById("vyt")) return;
+    var pv = { controls: 0, disablekb: 1, fs: 0, rel: 0, iv_load_policy: 3, playsinline: 1, cc_load_policy: 0, start: v.start_seconds || 0 };
+    if (/^https?:$/.test(location.protocol)) pv.origin = location.origin;
+    P = new window.YT.Player("vyt", { host: "https://www.youtube-nocookie.com", videoId: v.video_id, width: "100%", height: "100%", playerVars: pv, events: {
+      onReady: function () { var f = P.getIframe && P.getIframe(); if (f) { f.setAttribute("tabindex", "-1"); f.setAttribute("title", v.title); } try { P.setPlaybackRate(rates[rate]); } catch (e) {} cover(BIG); tick = setInterval(progress, 500); },
+      onStateChange: function (e) { var s = e.data; cover(s === 1 || s === 3 ? "" : s === 0 ? BIG.replace('aria-label="Play"', 'aria-label="Replay"') + '<span class="vmsg">Finished. Tap to watch again.</span>' : BIG); var b = document.querySelector('[data-vc="play"]'); if (b) b.textContent = s === 1 ? "Pause" : "Play"; },
+      onError: function (e) { cover('<span class="vmsg">This video cannot be played here. Please tell your teacher.' + (isAdmin() ? " (error " + e.data + ")" : "") + "</span>"); }
+    } });
+  }).catch(function () { cover('<span class="vmsg">Videos could not load. Check your internet and try again.</span>'); });
+}
+function progress() {
+  if (!P || !P.getCurrentTime || seeking) return;
+  var d = P.getDuration() || 0, t = P.getCurrentTime() || 0, r = document.getElementById("vseek");
+  if (r) { r.max = Math.max(1, Math.round(d)); r.value = Math.round(t); }
+  var l = document.getElementById("vtime"); if (l) l.textContent = fmt(t) + " / " + fmt(d);
+}
+function ctl(a) {
+  if (!P) return;
+  try {
+    var st = P.getPlayerState();
+    if (a === "play") { if (st === 1 || st === 3) P.pauseVideo(); else P.playVideo(); }
+    else if (a === "back") P.seekTo(Math.max(0, P.getCurrentTime() - 10), true);
+    else if (a === "fwd") P.seekTo(P.getCurrentTime() + 10, true);
+    else if (a === "speed") { rate = (rate + 1) % rates.length; P.setPlaybackRate(rates[rate]); document.querySelector('[data-vc="speed"]').textContent = rates[rate] + "x"; }
+    else if (a === "mute") { var m = P.isMuted(); if (m) P.unMute(); else P.mute(); document.querySelector('[data-vc="mute"]').textContent = m ? "Mute" : "Unmute"; }
+    else if (a === "full") { var w = document.getElementById("vwrap"); if (document.fullscreenElement) document.exitFullscreen(); else if (w.requestFullscreen) w.requestFullscreen(); }
+  } catch (e) {}
+}
+
 /* ---------- the video window ---------- */
-var cur2 = null; // { s, c, i }
+var cur2 = null; // { s, c, i, vid }
 function open(s, c) {
   close(); cur2 = { s: s, c: c, i: 0 };
   var m = document.createElement("div"); m.className = "vmodal"; m.id = "vmodal";
-  m.innerHTML = '<div class="vcard" role="dialog" aria-modal="true" aria-label="Chapter videos"><div class="vhead"><div><b>' + esc(c) + "</b><small>" + esc(s) + '</small></div><button type="button" class="vx" data-vclose aria-label="Close">x</button></div><div class="vplayer" id="vplayer"></div><a class="vyt" id="vyt" target="_blank" rel="noopener noreferrer" hidden>Open on YouTube</a><div id="vlist"></div><div id="vadmin"></div></div>';
+  m.innerHTML = '<div class="vcard" role="dialog" aria-modal="true" aria-label="Chapter videos"><div class="vhead"><div><b>' + esc(c) + "</b><small>" + esc(s) + '</small></div><button type="button" class="vx" data-vclose aria-label="Close">x</button></div><div class="vwrap" id="vwrap"><div class="vplayer" id="vplayer"></div><div class="vctl" id="vctl" hidden><button type="button" data-vc="back">-10s</button><button type="button" data-vc="play">Play</button><button type="button" data-vc="fwd">+10s</button><input type="range" id="vseek" min="0" max="1" value="0" step="1" aria-label="Seek"><span id="vtime">0:00 / 0:00</span><button type="button" data-vc="speed">1x</button><button type="button" data-vc="mute">Mute</button>' + (document.fullscreenEnabled ? '<button type="button" data-vc="full">Full</button>' : "") + '</div></div><div id="vlist"></div><div id="vadmin"></div></div>';
   document.body.appendChild(m); draw();
 }
-function close() { var m = document.getElementById("vmodal"); if (m) m.remove(); cur2 = null; }
+function close() { stopPlayer(); var m = document.getElementById("vmodal"); if (m) m.remove(); cur2 = null; }
 function draw() {
   if (!cur2) return;
-  var list = forChapter(cur2.s, cur2.c), pl = document.getElementById("vplayer"), yt = document.getElementById("vyt");
+  var list = forChapter(cur2.s, cur2.c), pl = document.getElementById("vplayer");
   if (cur2.i >= list.length) cur2.i = 0;
   var v = list[cur2.i];
-  pl.innerHTML = v ? embed(v) : '<div class="vempty">No videos for this chapter yet.' + (isAdmin() ? " Add one below." : "") + "</div>";
-  yt.hidden = !v; if (v) yt.href = "https://www.youtube.com/watch?v=" + v.video_id + (v.start_seconds ? "&t=" + v.start_seconds + "s" : "");
+  if (!v) { stopPlayer(); cur2.vid = null; pl.innerHTML = '<div class="vempty">No videos for this chapter yet.' + (isAdmin() ? " Add one below." : "") + "</div>"; document.getElementById("vctl").hidden = true; }
+  else if (cur2.vid !== v.id) { cur2.vid = v.id; mount(v); }
   document.getElementById("vlist").innerHTML = list.length > 1 || isAdmin() ? list.map(function (r, i) {
     return '<div class="vitem' + (i === cur2.i ? " on" : "") + '" role="button" tabindex="0" data-vpick="' + i + '"><span>' + esc(r.title) + "</span>" + (i === cur2.i ? "<em>Playing</em>" : "") + (isAdmin() ? '<button type="button" class="vdel" data-vdel="' + esc(r.id) + '">Remove</button>' : "") + "</div>";
   }).join("") : "";
-  document.getElementById("vadmin").innerHTML = isAdmin() ? '<div class="vadd"><h3>Add a video (admin)</h3><input id="vurl" type="url" inputmode="url" placeholder="Paste a YouTube link" autocomplete="off"><input id="vtitle" maxlength="120" placeholder="Title (for example: Lecture 1)"><button type="button" class="vgo" data-vadd>Add video</button><p class="vnote">The video must allow embedding. Students can always tap Open on YouTube.</p></div>' : "";
+  document.getElementById("vadmin").innerHTML = isAdmin() ? '<div class="vadd"><h3>Add a video (admin)</h3><input id="vurl" type="url" inputmode="url" placeholder="Paste a YouTube link" autocomplete="off"><input id="vtitle" maxlength="120" placeholder="Title (for example: Lecture 1)"><button type="button" class="vgo" data-vadd>Add video</button><p class="vnote">The video must allow embedding on other websites, otherwise students see a message instead of the video.</p></div>' : "";
 }
 function add() {
   var u = document.getElementById("vurl").value, p = parse(u);
@@ -96,8 +141,12 @@ document.addEventListener("click", function (e) {
   if (t === m || t.closest("[data-vclose]")) { close(); return; }
   if ((b = t.closest("[data-vdel]"))) { remove(b.dataset.vdel); return; }
   if ((b = t.closest("[data-vpick]"))) { cur2.i = +b.dataset.vpick; draw(); return; }
-  if (t.closest("[data-vadd]")) add();
+  if (t.closest("[data-vadd]")) { add(); return; }
+  if (t.closest("[data-vtap]")) { ctl("play"); return; }
+  if ((b = t.closest("[data-vc]"))) ctl(b.dataset.vc);
 });
+document.addEventListener("input", function (e) { if (e.target.id === "vseek") { seeking = true; var l = document.getElementById("vtime"); if (l && P) l.textContent = fmt(e.target.value) + " / " + fmt(P.getDuration()); } });
+document.addEventListener("change", function (e) { if (e.target.id === "vseek" && P) { P.seekTo(+e.target.value, true); seeking = false; } });
 document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
 
 var appEl = document.getElementById("app");
@@ -107,4 +156,4 @@ window.Videos = { parse: parse, reload: function () { return load(true); } };
 load(false);
 window.__videos = 1;
 })();
-      
+                                                                                                                                                                   
