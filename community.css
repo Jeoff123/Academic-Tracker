@@ -87,3 +87,5 @@
 .crb span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .crb b{color:var(--ink)}
 .crb button{background:none;border:0;color:var(--muted);font-size:16px;cursor:pointer;padding:0 4px}
+.lrev{margin-left:8px;border:0;background:none;color:var(--revised);font:600 12px var(--font-b);cursor:pointer;padding:0;text-decoration:underline}
+  
