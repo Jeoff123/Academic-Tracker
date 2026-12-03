@@ -90,7 +90,7 @@ function drawBoard(el, rows) {
   var top = rows[0].seconds || 1;
   el.innerHTML = rows.map(function (r) {
     var tg = r.board ? (r.board === "CBSE" ? "CBSE" : "State") + " " + (r.stream || "") : "";
-    return (r.is_me && r.rank > 50 ? '<p class="lsep">...</p>' : "") + '<div class="lr' + (r.is_me ? " me" : "") + '"><span class="lk' + (r.rank <= 3 ? " rk" + r.rank : "") + '">' + r.rank + '</span><span class="ln"><b>' + esc(r.name) + (r.is_me ? " <em>you</em>" : "") + "</b><small>" + esc(tg) + '</small></span><span class="lt">' + mm(r.seconds) + '</span><div class="lb"><i style="width:' + Math.max(3, Math.round(r.seconds / top * 100)) + '%"></i></div></div>';
+    return (r.is_me && r.rank > 50 ? '<p class="lsep">...</p>' : "") + '<div class="lr' + (r.is_me ? " me" : "") + '"><span class="lk' + (r.rank <= 3 ? " rk" + r.rank : "") + '">' + r.rank + '</span><span class="ln"><b>' + esc(r.name) + (r.is_me ? " <em>you</em>" : "") + "</b><small>" + esc(tg) + (C.isAdmin() && !r.is_me ? ' <button type="button" class="lrev" data-lrev="' + esc(r.user_id) + '" data-name="' + esc(r.name) + '">review</button>' : "") + '</small></span><span class="lt">' + mm(r.seconds) + '</span><div class="lb"><i style="width:' + Math.max(3, Math.round(r.seconds / top * 100)) + '%"></i></div></div>';
   }).join("");
 }
 document.addEventListener("click", function (e) {
