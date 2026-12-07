@@ -53,6 +53,12 @@ function enhance() {
 var P = null, tick = null, seeking = false, rates = [1, 1.25, 1.5, 2, 0.75], rate = 0, apiP = null;
 var PLAYER = '<div id="vyt"></div><div class="vshield" data-vtap></div><div class="vcover" id="vcover" data-vtap></div>';
 var BIG = '<button type="button" class="vbig" data-vtap aria-label="Play"><svg viewBox="0 0 20 20" width="30" height="30" aria-hidden="true"><path d="M7 4.8v10.4a.8.8 0 0 0 1.2.7l8.3-5.2a.8.8 0 0 0 0-1.4L8.2 4.1A.8.8 0 0 0 7 4.8z" fill="currentColor"/></svg></button>';
+function svg(d, fill) { return '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">' + d + "</svg>"; }
+var I_VOL = svg('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>');
+var I_MUTE = svg('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>');
+var I_FULL = svg('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>');
+var I_EXIT = svg('<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>');
+function setIcon(a, html, label) { var b = document.querySelector('[data-vc="' + a + '"]'); if (b) { b.innerHTML = html; b.setAttribute("aria-label", label); b.title = label; } }
 function loadAPI() {
   if (window.YT && window.YT.Player) return Promise.resolve();
   if (apiP) return apiP;
@@ -66,7 +72,7 @@ function cover(html) { var c = document.getElementById("vcover"); if (c) { c.inn
 function fmt(s) { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60); }
 function stopPlayer() { clearInterval(tick); tick = null; if (P && P.destroy) { try { P.destroy(); } catch (e) {} } P = null; }
 function mount(v) {
-  stopPlayer(); document.getElementById("vplayer").innerHTML = PLAYER; cover('<span class="vmsg">Loading video...</span>');
+  stopPlayer(); setIcon("mute", I_VOL, "Mute"); document.getElementById("vplayer").innerHTML = PLAYER; cover('<span class="vmsg">Loading video...</span>');
   document.getElementById("vctl").hidden = false;
   loadAPI().then(function () {
     if (!document.getElementById("vyt")) return;
@@ -93,9 +99,27 @@ function ctl(a) {
     else if (a === "back") P.seekTo(Math.max(0, P.getCurrentTime() - 10), true);
     else if (a === "fwd") P.seekTo(P.getCurrentTime() + 10, true);
     else if (a === "speed") { rate = (rate + 1) % rates.length; P.setPlaybackRate(rates[rate]); document.querySelector('[data-vc="speed"]').textContent = rates[rate] + "x"; }
-    else if (a === "mute") { var m = P.isMuted(); if (m) P.unMute(); else P.mute(); document.querySelector('[data-vc="mute"]').textContent = m ? "Mute" : "Unmute"; }
+    else if (a === "mute") { var m = P.isMuted(); if (m) P.unMute(); else P.mute(); setIcon("mute", m ? I_VOL : I_MUTE, m ? "Mute" : "Unmute"); }
     else if (a === "full") { var w = document.getElementById("vwrap"); if (document.fullscreenElement) document.exitFullscreen(); else if (w.requestFullscreen) w.requestFullscreen(); }
   } catch (e) {}
+}
+
+var lastTap = { t: 0, side: "", timer: null }, lastSkip = { t: 0, side: "" };
+function skip(side) {
+  if (!P) return;
+  try { var d = P.getDuration() || 0, t = P.getCurrentTime() + (side === "L" ? -10 : 10); P.seekTo(Math.min(Math.max(0, t), d || t), true); } catch (e) {}
+  lastSkip = { t: Date.now(), side: side };
+  var pl = document.getElementById("vplayer"); if (!pl) return;
+  var fx = document.createElement("div"); fx.className = "vfx " + (side === "L" ? "l" : "r"); fx.textContent = side === "L" ? "-10 s" : "+10 s"; pl.appendChild(fx);
+  setTimeout(function () { fx.remove(); }, 650);
+}
+function tap(e) {
+  var pl = document.getElementById("vplayer"); if (!pl) return;
+  var r = pl.getBoundingClientRect(), x = e.clientX - r.left, side = x < r.width * 0.4 ? "L" : x > r.width * 0.6 ? "R" : "M", now = Date.now();
+  if (side !== "M" && lastSkip.side === side && now - lastSkip.t < 700) { clearTimeout(lastTap.timer); lastTap.timer = null; skip(side); return; }   // keep tapping to keep skipping
+  if (side !== "M" && lastTap.timer && lastTap.side === side && now - lastTap.t < 320) { clearTimeout(lastTap.timer); lastTap.timer = null; skip(side); return; }   // double tap
+  clearTimeout(lastTap.timer);
+  lastTap = { t: now, side: side, timer: setTimeout(function () { lastTap.timer = null; ctl("play"); }, 320) };
 }
 
 /* ---------- the video window ---------- */
@@ -103,7 +127,7 @@ var cur2 = null; // { s, c, i, vid }
 function open(s, c) {
   close(); cur2 = { s: s, c: c, i: 0 };
   var m = document.createElement("div"); m.className = "vmodal"; m.id = "vmodal";
-  m.innerHTML = '<div class="vcard" role="dialog" aria-modal="true" aria-label="Chapter videos"><div class="vhead"><div><b>' + esc(c) + "</b><small>" + esc(s) + '</small></div><button type="button" class="vx" data-vclose aria-label="Close">x</button></div><div class="vwrap" id="vwrap"><div class="vplayer" id="vplayer"></div><div class="vctl" id="vctl" hidden><button type="button" data-vc="back">-10s</button><button type="button" data-vc="play">Play</button><button type="button" data-vc="fwd">+10s</button><input type="range" id="vseek" min="0" max="1" value="0" step="1" aria-label="Seek"><span id="vtime">0:00 / 0:00</span><button type="button" data-vc="speed">1x</button><button type="button" data-vc="mute">Mute</button>' + (document.fullscreenEnabled ? '<button type="button" data-vc="full">Full</button>' : "") + '</div></div><div id="vlist"></div><div id="vadmin"></div></div>';
+  m.innerHTML = '<div class="vcard" role="dialog" aria-modal="true" aria-label="Chapter videos"><div class="vhead"><div><b>' + esc(c) + "</b><small>" + esc(s) + '</small></div><button type="button" class="vx" data-vclose aria-label="Close">x</button></div><div class="vwrap" id="vwrap"><div class="vplayer" id="vplayer"></div><div class="vctl" id="vctl" hidden><button type="button" data-vc="back">-10s</button><button type="button" data-vc="play">Play</button><button type="button" data-vc="fwd">+10s</button><input type="range" id="vseek" min="0" max="1" value="0" step="1" aria-label="Seek"><span id="vtime">0:00 / 0:00</span><button type="button" data-vc="speed">1x</button><button type="button" class="vi" data-vc="mute" aria-label="Mute" title="Mute">' + I_VOL + '</button>' + (document.fullscreenEnabled ? '<button type="button" class="vi" data-vc="full" aria-label="Full screen" title="Full screen">' + I_FULL + '</button>' : "") + '</div></div><p class="vnote">Double-tap the left or right side of the video to go back or forward 10 seconds.</p><div id="vlist"></div><div id="vadmin"></div></div>';
   document.body.appendChild(m); draw();
 }
 function close() { stopPlayer(); var m = document.getElementById("vmodal"); if (m) m.remove(); cur2 = null; }
@@ -142,12 +166,14 @@ document.addEventListener("click", function (e) {
   if ((b = t.closest("[data-vdel]"))) { remove(b.dataset.vdel); return; }
   if ((b = t.closest("[data-vpick]"))) { cur2.i = +b.dataset.vpick; draw(); return; }
   if (t.closest("[data-vadd]")) { add(); return; }
-  if (t.closest("[data-vtap]")) { ctl("play"); return; }
+  if (t.closest(".vbig")) { ctl("play"); return; }
+  if (t.closest("[data-vtap]")) { tap(e); return; }
   if ((b = t.closest("[data-vc]"))) ctl(b.dataset.vc);
 });
 document.addEventListener("input", function (e) { if (e.target.id === "vseek") { seeking = true; var l = document.getElementById("vtime"); if (l && P) l.textContent = fmt(e.target.value) + " / " + fmt(P.getDuration()); } });
 document.addEventListener("change", function (e) { if (e.target.id === "vseek" && P) { P.seekTo(+e.target.value, true); seeking = false; } });
 document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+document.addEventListener("fullscreenchange", function () { if (document.getElementById("vmodal")) { var f = !!document.fullscreenElement; setIcon("full", f ? I_EXIT : I_FULL, f ? "Exit full screen" : "Full screen"); } });
 
 var appEl = document.getElementById("app");
 if (appEl) new MutationObserver(enhance).observe(appEl, { childList: true, subtree: true });
@@ -156,4 +182,4 @@ window.Videos = { parse: parse, reload: function () { return load(true); } };
 load(false);
 window.__videos = 1;
 })();
-                                                                                                                                                                   
+       
