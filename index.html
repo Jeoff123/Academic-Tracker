@@ -1,17 +1,60 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Monopoly Online</title>
-<link rel="stylesheet" href="style.css"></head><body>
-<div class="app" id="app" hidden><div class="scene"><div class="board" id="bd"></div></div><div id="side"></div></div>
-<div class="ov" id="lob"><div class="box">
-<h1>MONOPOLY</h1>
-<div id="m0" class="box" style="padding:0;background:none;box-shadow:none"><input id="nm" placeholder="Your name" maxlength="14">
-<button onclick="show('mL')">🪑 Local game (same device)</button><button onclick="show('mH');hostInvite()">🌐 Host online game</button><button onclick="show('mJ')">🔗 Join a game</button></div>
-<div id="mL" hidden class="box" style="padding:0;background:none;box-shadow:none"><p>Player names, comma separated (2–6):</p><input id="ln" value="Alice, Bob, Carol"><button onclick="startLocal()">Start</button></div>
-<div id="mH" hidden class="box" style="padding:0;background:none;box-shadow:none"><p>Tell your friends this code:</p><div id="code" class="code">····</div><p id="gl">No players connected yet.</p><button class="g" onclick="hostInvite()">↻ Try again</button><button onclick="startHost()">▶ Start game</button></div>
-<div id="mJ" hidden class="box" style="padding:0;background:none;box-shadow:none"><p>Enter the 4-letter code from the host:</p><input id="inv" class="code" maxlength="4" placeholder="ABCD" autocapitalize="characters"><button onclick="joinGame()">Join</button><p id="js"></p></div>
-</div></div>
-<div id="cd" hidden></div>
-<button id="vw" onclick="document.body.classList.toggle('flat')">🎲 2D / 3D</button>
-<div class="ov" id="pop" hidden onclick="if(event.target==this)pop()"><div class="box" id="pb"></div></div>
-<script src="config.js"></script>
-<script src="supabase.js"></script>
-<script src="script.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Academic Tracker</title>
+<link rel="icon" type="image/png" href="logo.png?v=1">
+<link rel="apple-touch-icon" href="logo.png?v=1">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=46">
+<link rel="stylesheet" href="timer.css?v=46">
+<link rel="stylesheet" href="sync.css?v=46">
+<link rel="stylesheet" href="community.css?v=46">
+<link rel="stylesheet" href="videos.css?v=46">
+</head>
+<body>
+<main id="app"></main>
+<script>
+/* If something goes wrong, show the reason instead of a blank page or a missing feature */
+function showProblem(msg){
+  var m=document.getElementById("app");
+  if(m&&!m.innerHTML.trim()){m.innerHTML='<h1 style="font-family:sans-serif">Academic Tracker</h1><p style="font-family:sans-serif;line-height:1.5">'+msg+' Upload the file again as a file (do not paste its text), then hard refresh. If it still fails, contact Jeoff.</p>';return}
+  var b=document.getElementById("errbar");
+  if(!b){b=document.createElement("div");b.id="errbar";b.setAttribute("style","position:fixed;left:0;right:0;top:0;z-index:300;background:#c2410c;color:#fff;padding:10px 14px;font:600 14px/1.4 sans-serif;text-align:center");document.body.appendChild(b);b.onclick=function(){b.remove()}}
+  b.textContent=msg+" Upload that file again, then hard refresh. (tap to close)";
+}
+addEventListener("error",function(e){
+  var f=function(s){return String(s||"").split("/").pop().split("?")[0]};
+  var cut=/end of input/i.test(e.message||"");
+  var t=e.target&&e.target.src?"Could not load "+f(e.target.src)+".":"A script error in "+f(e.filename)+" (line "+e.lineno+")"+(cut?": the file looks cut off.":".");
+  showProblem(t);
+},true);
+</script>
+<script src="data.js?v=46"></script>
+<script src="app.js?v=46"></script>
+<script src="app2.js?v=46"></script>
+<script src="hard.js?v=46"></script>
+<script src="edit.js?v=46"></script>
+<script src="timer.js?v=46"></script>
+<script src="timer-start.js?v=46"></script>
+<script src="log.js?v=46"></script>
+<script src="doubts.js?v=46"></script>
+<script src="week.js?v=46"></script>
+<script src="reward.js?v=46"></script>
+<script src="sync.js?v=46"></script>
+<script src="account.js?v=46"></script>
+<script src="admin.js?v=46"></script>
+<script src="community.js?v=46"></script>
+<script src="qa.js?v=46"></script>
+<script src="chat.js?v=46"></script>
+<script src="videos.js?v=46"></script>
+<script src="nav.js?v=46"></script>
+<script>
+if(window.__start)window.__start();else showProblem("The page could not start because app.js or app2.js is missing or incomplete.");
+var need=[["app.js",window.setRings],["app2.js",window.route],["hard.js",window.HardFlags],["edit.js",window.__edit],["timer.js",window.__timer],["timer-start.js",window.__tstart],["log.js",window.StudyLog],["doubts.js",window.Doubts],["week.js",window.__week],["reward.js",window.__reward],["sync.js",window.__sync],["account.js",window.__account],["admin.js",window.__admin],["community.js",window.__comm],["qa.js",window.__qa],["chat.js",window.__chat],["videos.js",window.__videos],["nav.js",document.getElementById("bnav")]];
+var miss=need.filter(function(x){return !x[1]}).map(function(x){return x[0]});
+if(miss.length)showProblem("These files did not load fully: "+miss.join(", ")+".");
+</script>
+</body>
+</html>
