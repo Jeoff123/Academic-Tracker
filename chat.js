@@ -95,15 +95,21 @@ function loadThreads() {
     }).join("") || '<p class="lsep">No conversations yet. Find a student above to start one.</p>';
   }).catch(function (e) { var el = document.getElementById("cthr"); if (el) el.innerHTML = '<p class="lsep">' + esc(C.nice(e)) + "</p>"; });
 }
-var ft = null;
+var ft = null, ZORG_HTML = '<button type="button" class="cth" data-czorg><span class="cav">Z<i class="con"></i></span><span><b>Zorg</b><small>Online</small></span></button>';
 function find(q) {
   clearTimeout(ft);
   ft = setTimeout(function () {
     var el = document.getElementById("cres"); if (!el) return;
-    if (q.trim().length < 2) { el.innerHTML = ""; return; }
-    C.rest("/rest/v1/profiles?select=user_id,name,last_seen&name=ilike.*" + encodeURIComponent(q.trim().replace(/[*,()]/g, "")) + "*&user_id=neq." + C.me().id + "&limit=10", "GET").then(function (rows) {
-      el.innerHTML = (rows || []).map(function (r) { return '<button type="button" class="cth" data-cdm="' + esc(r.user_id) + '"><span class="cav">' + esc((r.name || "?").charAt(0).toUpperCase()) + dot(r.last_seen) + "</span><span><b>" + esc(r.name) + "</b><small>" + esc(seen(r.last_seen)) + "</small></span></button>"; }).join("") || '<p class="lsep">No student found.</p>';
-    }).catch(function () {});
+    var term = q.trim();
+    if (term.length < 2) { el.innerHTML = ""; return; }
+    var isZorg = term.toLowerCase() === "zorg";
+    if (isZorg) el.innerHTML = ZORG_HTML;
+    C.rest("/rest/v1/profiles?select=user_id,name,last_seen&name=ilike.*" + encodeURIComponent(term.replace(/[*,()]/g, "")) + "*&user_id=neq." + C.me().id + "&limit=10", "GET").then(function (rows) {
+      var cur = document.getElementById("cfind");
+      if (cur && cur.value.trim() !== term) return;
+      var html = (isZorg ? ZORG_HTML : "") + (rows || []).map(function (r) { return '<button type="button" class="cth" data-cdm="' + esc(r.user_id) + '"><span class="cav">' + esc((r.name || "?").charAt(0).toUpperCase()) + dot(r.last_seen) + "</span><span><b>" + esc(r.name) + "</b><small>" + esc(seen(r.last_seen)) + "</small></span></button>"; }).join("");
+      el.innerHTML = html || '<p class="lsep">No student found.</p>';
+    }).catch(function () { if (isZorg) el.innerHTML = ZORG_HTML; });
   }, 300);
 }
 
@@ -128,6 +134,7 @@ document.addEventListener("click", function (e) {
   var b;
   if (t.closest("[data-csend]")) { send(); return; }
   if (t.closest("[data-crx]")) { reply = null; showReply(); return; }
+  if (t.closest("[data-czorg]")) { location.href = "https://www.google.com"; return; }
   if ((b = t.closest("[data-cdm]"))) { location.hash = "community-chat-" + b.dataset.cdm; return; }
   if ((b = t.closest("[data-crep]"))) { var d = b.closest(".cm"); reply = { id: +b.dataset.crep, name: d.getAttribute("data-who"), snip: (d.querySelector("p").textContent || "").slice(0, 90) }; showReply(); return; }
   if ((b = t.closest("[data-cgoto]"))) { var tg = document.querySelector('[data-mid="' + b.dataset.cgoto + '"]'); if (tg) { tg.scrollIntoView({ block: "center", behavior: "smooth" }); tg.classList.add("flash"); setTimeout(function () { tg.classList.remove("flash"); }, 1200); } return; }
