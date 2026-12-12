@@ -137,3 +137,27 @@ setInterval(()=>{ // refresh by itself when an exam passes its end time while th
 },30000);
 window.__start=function(){profile?start():welcome()};
 addEventListener("load",function(){if(!app.innerHTML.trim())window.__start()});
+
+/* ---------- privacy blur on minimize / recent apps preview ---------- */
+(function(){
+  const veil=document.createElement("div");
+  veil.id="priv-veil";
+  veil.setAttribute("aria-hidden","true");
+  function mount(){if(document.body&&!document.getElementById("priv-veil"))document.body.appendChild(veil)}
+  function blurOn(){mount();document.documentElement.classList.add("priv-blur");void document.documentElement.offsetHeight}
+  function blurOff(){if(!document.hidden)document.documentElement.classList.remove("priv-blur")}
+  mount();
+  if(document.hidden)blurOn();
+  document.addEventListener("DOMContentLoaded",mount);
+  document.addEventListener("visibilitychange",function(){document.hidden||document.visibilityState!=="visible"?blurOn():blurOff()});
+  addEventListener("pagehide",blurOn);
+  addEventListener("pageshow",blurOff);
+  document.addEventListener("freeze",blurOn);
+  document.addEventListener("resume",blurOff);
+  addEventListener("blur",function(){const a=document.activeElement;if(a&&a.tagName==="IFRAME")return;blurOn()});
+  addEventListener("focus",blurOff);
+  addEventListener("touchstart",blurOff,{passive:true});
+  addEventListener("pointerdown",blurOff,{passive:true});
+  addEventListener("keydown",blurOff);
+})();
+
