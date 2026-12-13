@@ -99,7 +99,7 @@ function waDoor() {
   var ua = navigator.userAgent || "";
   var isAndroid = /Android/i.test(ua);
   var isIOS = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  if (isAndroid) return '<a class="cth" href="intent://#Intent;package=com.whatsapp;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;S.browser_fallback_url=https%3A%2F%2Fwa.me%2F;end"><span class="cav">W<i class="con"></i></span><span><b>WhatsApp</b><small>Online</small></span></a>';
+  if (isAndroid) return '<a class="cth" href="intent://send/#Intent;scheme=whatsapp;package=com.whatsapp;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url=https%3A%2F%2Fwa.me%2F;end"><span class="cav">W<i class="con"></i></span><span><b>WhatsApp</b><small>Online</small></span></a>';
   if (isIOS) return '<a class="cth" href="whatsapp://app"><span class="cav">W<i class="con"></i></span><span><b>WhatsApp</b><small>Online</small></span></a>';
   return '<a class="cth" href="https://web.whatsapp.com/" target="_blank" rel="noopener noreferrer external"><span class="cav">W<i class="con"></i></span><span><b>WhatsApp</b><small>Online</small></span></a>';
 }
