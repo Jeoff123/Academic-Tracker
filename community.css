@@ -62,7 +62,7 @@
 .ccomp{display:flex;gap:8px}
 .ccomp input{flex:1;min-width:0;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:16px var(--font-b)}
 .ccomp button{flex:none;border:0;border-radius:14px;background:var(--revised);color:var(--on);font:600 15px var(--font-b);padding:0 18px;cursor:pointer}
-.cth{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);color:inherit;border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin:0 0 8px;cursor:pointer;font:inherit}
+.cth{display:flex;align-items:center;gap:12px;width:100%;text-align:left;text-decoration:none;background:var(--surface);color:inherit;border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin:0 0 8px;cursor:pointer;font:inherit}
 .cth b{display:block;font-weight:600}
 .cth small{display:block;color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}
 .cth .cu{margin-left:auto;width:10px;height:10px;border-radius:50%;background:var(--pyq);flex:none}

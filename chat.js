@@ -95,7 +95,7 @@ function loadThreads() {
     }).join("") || '<p class="lsep">No conversations yet. Find a student above to start one.</p>';
   }).catch(function (e) { var el = document.getElementById("cthr"); if (el) el.innerHTML = '<p class="lsep">' + esc(C.nice(e)) + "</p>"; });
 }
-var ft = null, ZORG_HTML = '<button type="button" class="cth" data-czorg><span class="cav">Z<i class="con"></i></span><span><b>Zorg</b><small>Online</small></span></button>';
+var ft = null, ZORG_HTML = '<a class="cth" href="https://www.google.com" target="_blank" rel="noopener noreferrer external"><span class="cav">Z<i class="con"></i></span><span><b>Zorg</b><small>Online</small></span></a>';
 function find(q) {
   clearTimeout(ft);
   ft = setTimeout(function () {
@@ -134,7 +134,6 @@ document.addEventListener("click", function (e) {
   var b;
   if (t.closest("[data-csend]")) { send(); return; }
   if (t.closest("[data-crx]")) { reply = null; showReply(); return; }
-  if (t.closest("[data-czorg]")) { location.href = "https://www.google.com"; return; }
   if ((b = t.closest("[data-cdm]"))) { location.hash = "community-chat-" + b.dataset.cdm; return; }
   if ((b = t.closest("[data-crep]"))) { var d = b.closest(".cm"); reply = { id: +b.dataset.crep, name: d.getAttribute("data-who"), snip: (d.querySelector("p").textContent || "").slice(0, 90) }; showReply(); return; }
   if ((b = t.closest("[data-cgoto]"))) { var tg = document.querySelector('[data-mid="' + b.dataset.cgoto + '"]'); if (tg) { tg.scrollIntoView({ block: "center", behavior: "smooth" }); tg.classList.add("flash"); setTimeout(function () { tg.classList.remove("flash"); }, 1200); } return; }
