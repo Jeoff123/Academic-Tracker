@@ -95,21 +95,32 @@ function loadThreads() {
     }).join("") || '<p class="lsep">No conversations yet. Find a student above to start one.</p>';
   }).catch(function (e) { var el = document.getElementById("cthr"); if (el) el.innerHTML = '<p class="lsep">' + esc(C.nice(e)) + "</p>"; });
 }
-var ft = null, ZORG_HTML = '<a class="cth" href="https://www.google.com" target="_blank" rel="noopener noreferrer external"><span class="cav">Z<i class="con"></i></span><span><b>Zorg</b><small>Online</small></span></a>';
+function waDoor() {
+  var ua = navigator.userAgent || "";
+  var isAndroid = /Android/i.test(ua);
+  var isIOS = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (isAndroid) return '<a class="cth" href="intent://#Intent;package=com.whatsapp;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;S.browser_fallback_url=https%3A%2F%2Fwa.me%2F;end"><span class="cav">W<i class="con"></i></span><span><b>WhatsApp</b><small>Online</small></span></a>';
+  if (isIOS) return '<a class="cth" href="whatsapp://app"><span class="cav">W<i class="con"></i></span><span><b>WhatsApp</b><small>Online</small></span></a>';
+  return '<a class="cth" href="https://web.whatsapp.com/" target="_blank" rel="noopener noreferrer external"><span class="cav">W<i class="con"></i></span><span><b>WhatsApp</b><small>Online</small></span></a>';
+}
+var ft = null, DOORS = {
+  zorg: '<a class="cth" href="https://www.google.com" target="_blank" rel="noopener noreferrer external"><span class="cav">Z<i class="con"></i></span><span><b>Zorg</b><small>Online</small></span></a>',
+  whatsapp: waDoor()
+};
 function find(q) {
   clearTimeout(ft);
   ft = setTimeout(function () {
     var el = document.getElementById("cres"); if (!el) return;
     var term = q.trim();
     if (term.length < 2) { el.innerHTML = ""; return; }
-    var isZorg = term.toLowerCase() === "zorg";
-    if (isZorg) el.innerHTML = ZORG_HTML;
+    var door = DOORS[term.toLowerCase()] || "";
+    if (door) el.innerHTML = door;
     C.rest("/rest/v1/profiles?select=user_id,name,last_seen&name=ilike.*" + encodeURIComponent(term.replace(/[*,()]/g, "")) + "*&user_id=neq." + C.me().id + "&limit=10", "GET").then(function (rows) {
       var cur = document.getElementById("cfind");
       if (cur && cur.value.trim() !== term) return;
-      var html = (isZorg ? ZORG_HTML : "") + (rows || []).map(function (r) { return '<button type="button" class="cth" data-cdm="' + esc(r.user_id) + '"><span class="cav">' + esc((r.name || "?").charAt(0).toUpperCase()) + dot(r.last_seen) + "</span><span><b>" + esc(r.name) + "</b><small>" + esc(seen(r.last_seen)) + "</small></span></button>"; }).join("");
+      var html = door + (rows || []).map(function (r) { return '<button type="button" class="cth" data-cdm="' + esc(r.user_id) + '"><span class="cav">' + esc((r.name || "?").charAt(0).toUpperCase()) + dot(r.last_seen) + "</span><span><b>" + esc(r.name) + "</b><small>" + esc(seen(r.last_seen)) + "</small></span></button>"; }).join("");
       el.innerHTML = html || '<p class="lsep">No student found.</p>';
-    }).catch(function () { if (isZorg) el.innerHTML = ZORG_HTML; });
+    }).catch(function () { if (door) el.innerHTML = door; });
   }, 300);
 }
 
